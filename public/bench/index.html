@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0d1817">
+  <title>Bench</title>
+  <style>
+    body { margin: 0; background: #0d1817; color: #eef4ef; font: 16px system-ui, sans-serif; }
+    p { margin: 3rem auto; max-width: 30rem; padding: 0 1rem; }
+    iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: none; }
+  </style>
+</head>
+<body>
+  <p role="status">Open the complete link to play.</p>
+  <script type="module">
+    const status = document.querySelector('[role="status"]');
+
+    async function openGame() {
+      // The fragment stays in the browser and is never part of the asset request.
+      const token = location.hash.slice(1);
+      if (!/^[A-Za-z0-9_-]{22}$/.test(token)) return;
+      status.textContent = 'Loading…';
+      const bytes = atob(token.replaceAll('-', '+').replaceAll('_', '/') + '==');
+      const key = await crypto.subtle.importKey('raw', Uint8Array.from(bytes, ch => ch.charCodeAt(0)),
+        'AES-GCM', false, ['decrypt']);
+      const response = await fetch('game.bin', {cache: 'no-store', credentials: 'omit'});
+      if (!response.ok) throw new Error('Game unavailable');
+      const file = new Uint8Array(await response.arrayBuffer());
+      const page = await crypto.subtle.decrypt({name: 'AES-GCM', iv: file.slice(0, 12)}, key, file.slice(12));
+      const frame = document.createElement('iframe');
+      frame.title = 'Gradebench';
+      frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      frame.srcdoc = new TextDecoder().decode(page);
+      document.title = frame.title;
+      status.replaceWith(frame);
+    }
+
+    window.addEventListener('hashchange', () => location.reload());
+    openGame().catch(() => {
+      status.textContent = 'Could not open the game. Check the full link and try again.';
+    });
+  </script>
+</body>
+</html>
