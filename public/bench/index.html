@@ -33,6 +33,8 @@
       const frame = document.createElement('iframe');
       frame.title = 'Gradebench';
       frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      // Send keyboard shortcuts to the game before the first click.
+      frame.addEventListener('load', () => frame.focus({preventScroll: true}), {once: true});
       frame.srcdoc = new TextDecoder().decode(page);
       document.title = frame.title;
       status.replaceWith(frame);
